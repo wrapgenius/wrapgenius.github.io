@@ -7,11 +7,6 @@ author: marco viero
 permalink: /:categories/:year/:month/:day/:title
 ---
 
-<style>
-.post-content table { width: 100%; margin: 0 0 1.5em; border-collapse: collapse; }
-.post-content th, .post-content td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 1px solid #e7e7e7; }
-</style>
-
 This blog has been about baseball so far. This post is about bicycles, but the habit is the same: take a question people settle by arguing, and see how far open data gets you.
 
 The question is where the best places to live are, if what you care about is riding a road bike. Not the best places to visit, and not the most famous climbs. I mean the places where you can roll out of the garage on a Tuesday and have a good ride.
@@ -234,3 +229,5 @@ The best test is one I can't run from a laptop. If you ride somewhere the model 
 ## Data
 
 Roads are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, under the Open Database License, downloaded from Geofabrik. Elevation is from USGS 3DEP. Tree canopy and land cover are from NLCD (MRLC). Weather is from gridMET. Traffic is from the FHWA's HPMS 2024, checked against City of Los Angeles counts. Caltrans counts helped set how far the estimated car trips reach. Population is from GHSL (European Commission, JRC). Income, used only as a check, is from the US Census Bureau.
+
+{% include table-style.html %}
