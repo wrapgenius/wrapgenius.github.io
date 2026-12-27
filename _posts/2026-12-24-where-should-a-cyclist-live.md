@@ -21,27 +21,11 @@ The first version did roughly that. It added up the quiet roads within reach of 
 
 But a full *ride* doesn't. It has to start at a front door, get to the good stuff, and somehow come back, so it counts every dull or nasty kilometer along the way. So I stopped scoring **roads** and started scoring **rides**: pick a real front door, find the best rides from it, and score each one from start to finish. With that change, along with estimates for stop signs missing from the map, the Valley dropped to 4.
 
-A ride is still made of roads, though. If the model mistakes a busy road for a quiet one, it will pick the wrong rides and score them incorrectly. So the quiet connectors still mattered: could the model tell them from other roads?
+A ride is still made of roads, though, so the model has to know which ones are quiet. To test that, I labeled 88 roads by hand, without seeing what the model thought of them, and compared its picks with mine.
 
-So I tested whether a computer could find them. I hand-labeled 88 roads as `quiet connector`, `busy` or `dead end` without seeing what the model thought of them. Then I tried three ways of picking out the quiet connectors from open data, and checked each against my labels:
+It did no better than the simplest rule I could think of: call every residential street quiet. Lowering the limit for light traffic didn't help either, because it then rejected a third of the roads I'd called quiet connectors.
 
-- **By traffic:** any road with light traffic that isn't a dead end.
-- **By usefulness:** a road with light traffic, not a dead end, that many of the easiest routes across the area pass along.
-- **By road type:** every residential street. This is the bar to beat, because it takes no model at all.
-
-| Method | First 59 roads | 29 new roads |
-| --- | --- | --- |
-| By traffic | 0.65 | 0.63 |
-| By usefulness | 0.52 | not retested |
-| By road type | 0.69 | 0.78 |
-
-A score of 1 is perfect and 0.5 is guessing. It's the average of two shares: the quiet connectors a method finds, and the other roads it correctly rejects.
-
-Neither method beat road type. On the first 59 roads, traffic came close, but it let through half of the roads I'd called busy. So I lowered the limit for light traffic in town from 5,000 cars a day to 1,500, and labeled 29 new roads to test the change fairly. It didn't help: now it rejected a third of my quiet connectors. These are small samples, so the exact scores are rough, but nothing here says the model can judge a single road better than its type does.
-
-I think I was reacting to how a road looks. In the second set, all 5 roads I called busy had a yellow center line, against 4 of the 24 quiet connectors. Center lines are rarely recorded in OpenStreetMap, but bigger roads usually have them and residential streets usually don't.
-
-So the model now uses both traffic and road type. In town, residential streets count as easy up to 5,000 cars a day, and bigger streets only up to 1,500. I had no unused labels left to test that combination, so trust the model to compare places, not to judge a single road.
+So the model now uses both. In town, residential streets count as easy up to 5,000 cars a day, and bigger streets only up to 1,500. I haven't tested that combination on new roads, so trust the model to compare places, not to judge a single road.
 
 ## How many cars is too many?
 
