@@ -220,6 +220,7 @@ Beyond the Bay Area, the pattern is the Sierra foothills: Magalia, Lake Wildwood
 - **It can't see** aggressive drivers, dogs (one almost got me in Texas), broken pavement nobody has mapped, or the Sunday crowds on a road that's empty on Tuesday. Think the Beltline in Atlanta (impossible on weekends), or a seaside town in summer.
 - **It leaves out** air quality, wildfire, house prices, and whether you'd want to live there for any other reason. Magalia, second in California, burned along with Paradise in the 2018 Camp Fire. Nothing in the score knows that.
 - **Roads stop at the state line**, so towns near a border may score too low.
+- **Small towns can fall through the cracks.** "Where people live" means at least 5,000 people in one hexagon. Solvang has more than that, but the grid splits it three ways, so it only shows up on the "everywhere" map.
 
 The best test is one I can't run from a laptop. If you ride somewhere the model gets badly wrong, I'd like to hear about it: [open an issue on GitHub](https://github.com/marcoviero/cycling-utopia/issues){:target="_blank" rel="noopener"}. That's how it got this far.
 
