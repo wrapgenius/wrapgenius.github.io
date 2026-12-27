@@ -7,23 +7,41 @@ author: marco viero
 permalink: /:categories/:year/:month/:day/:title
 ---
 
-This blog has been about baseball so far. This post is about bicycles, but the habit is the same: take a question people settle by arguing, and see how far open data gets you.
+I'm a cyclist, lycra and all, and have for a long time imagined using public tools like OpenStreetMap, traffic literature, and common sense, to try and rank the best cities and towns for road cycling.  Part of this is motivated by my time in Redwood City, where I would regularly ride up Kings Mountain Road (personal KOM 58.6 min) --- which if you don't know, is the most magical road on the planet --- and on good days ride down Tunitas Creek Road, wave at Neil Young's ranch on my way to the Planet of the Apes beach, and back up a killer climb, and I've been chasing that wave ever since.  The problem, sadly, is that I'm priced out of RWC and surroundings, so the question now is, where can I go that I get that same ride quality, but in a place I can afford? Not the best places to visit, and not the most famous climbs, but places where you can roll out of the garage on a Tuesday and have a good ride.
 
-The question is where the best places to live are, if what you care about is riding a road bike. Not the best places to visit, and not the most famous climbs. I mean the places where you can roll out of the garage on a Tuesday and have a good ride.
-
-I built a model called cycling-utopia to answer it. [Part 1](#part-1-motivation-and-code) explains why, and walks through the code that matters. [Part 2](#part-2-results) covers California and Oregon. The interactive maps are at [marcoviero.com/cycling-utopia](https://www.marcoviero.com/cycling-utopia/).
+Now Claude Code makes that easy to turn around in a couple of days! So over the holiday I built a model called `cycling-utopia` to try it out. [Part 1](#part-1-motivation-and-code) explains the method, and walks through the code that matters. [Part 2](#part-2-results) covers California and Oregon. The interactive maps are at [marcoviero.com/cycling-utopia](https://www.marcoviero.com/cycling-utopia/).
 
 # Part 1: Motivation and code
 
-## The idea that didn't work
+## Rides not Roads
 
-I started with a theory. Great places to ride share a kind of road that maps don't label, which I called the **quiet connector**. It has little traffic, but it goes somewhere. Main roads go somewhere and are miserable. Cul-de-sacs are lovely and go nowhere. Find the towns full of quiet connectors, I thought, and you've found the good riding.
+I started by identifying qualities that make an area great: a dense network of quiet side streets that allow you to avoid the main arteries; a canopy of trees; rolling hills or sustained climbs; bike lanes when you need them; and weather that lets you get outside 9+ months of the year. Find the towns full of **quiet connectors**, I thought, and you've found the good riding.
 
-So I tested it. I labeled roads as quiet connector, busy or dead end without seeing what the model thought of them. Then I compared its guesses with the dumbest rule available: residential streets are quiet connectors and nothing else is.
+The first version did roughly that. It added up the quiet roads within reach of a home, and averaged the climbing and scenery over all of it. But that method suffers from averaging a few good roads with the many more uninspiring ones you'd never take anyway. The second version scored only the *best* roads within reach, but that backfired by giving places like the San Fernando Valley, which I'd rate 3 out of 10 at best, scores closer to 7. While there are good roads within reach of the Valley, the trouble is everything you ride through to get to them. A list of just good roads leaves that out.
 
-The dumb rule won. On the first 59 roads the two were too close to separate. After I adjusted the model and labeled 29 new roads, it scored 0.63 and the dumb rule 0.78, where 0.5 is guessing.
+But a full *ride* doesn't. It has to start at a front door, get to the good stuff, and somehow come back, so it counts every dull or nasty kilometer along the way. So I stopped scoring **roads** and started scoring **rides**: pick a real front door, find the best rides from it, and score each one from start to finish. With that change, along with estimates for stop signs missing from the map, the Valley dropped to 4.
 
-What worked better was to stop grading roads and grade **rides**. Pick a real front door, find the best rides that start there, and measure every kilometer of them, including the dull ones on the way out of town.
+A ride is still made of roads, though. If the model mistakes a busy road for a quiet one, it will pick the wrong rides and score them incorrectly. So the quiet connectors still mattered: could the model tell them from other roads?
+
+So I tested whether a computer could find them. I hand-labeled 88 roads as `quiet connector`, `busy` or `dead end` without seeing what the model thought of them. Then I tried three ways of picking out the quiet connectors from open data, and checked each against my labels:
+
+- **By traffic:** any road with light traffic that isn't a dead end.
+- **By usefulness:** a road with light traffic, not a dead end, that many of the easiest routes across the area pass along.
+- **By road type:** every residential street. This is the bar to beat, because it takes no model at all.
+
+| Method | First 59 roads | 29 new roads |
+| --- | --- | --- |
+| By traffic | 0.65 | 0.63 |
+| By usefulness | 0.52 | not retested |
+| By road type | 0.69 | 0.78 |
+
+A score of 1 is perfect and 0.5 is guessing. It's the average of two shares: the quiet connectors a method finds, and the other roads it correctly rejects.
+
+Neither method beat road type. On the first 59 roads, traffic came close, but it let through half of the roads I'd called busy. So I lowered the limit for light traffic in town from 5,000 cars a day to 1,500, and labeled 29 new roads to test the change fairly. It didn't help: now it rejected a third of my quiet connectors. These are small samples, so the exact scores are rough, but nothing here says the model can judge a single road better than its type does.
+
+I think I was reacting to how a road looks. In the second set, all 5 roads I called busy had a yellow center line, against 4 of the 24 quiet connectors. Center lines are rarely recorded in OpenStreetMap, but bigger roads usually have them and residential streets usually don't.
+
+So the model now uses both traffic and road type. In town, residential streets count as easy up to 5,000 cars a day, and bigger streets only up to 1,500. I had no unused labels left to test that combination, so trust the model to compare places, not to judge a single road.
 
 ## How many cars is too many?
 
@@ -49,7 +67,7 @@ In words:
 - Above that, effort climbs until it reaches 5 at 8,000 cars a day.
 - Cars going faster than 35 mph count for more. Without a bike lane, 2,900 cars a day at 40 mph feel like 5,000 slow ones. At 55 mph, 800 do.
 
-These numbers are judgments, not measurements. Traffic engineers have a published version of the same idea, Peter Furth's [Level of Traffic Stress](https://peterfurth.sites.northeastern.edu/files/2014/05/LTS-Tables-v2.2.pdf). Out in the country, mine is more lenient. On a two-lane road with a center line and no bike lane, at about 40 mph, his tables reach the most stressful class at 1,501 cars a day. My model calls the same road easy up to about 2,900. His are meant for everyone who might ride a bike. Mine is tuned to one person who already does.
+Traffic engineers have a published version of the same idea, Peter Furth's [Level of Traffic Stress](https://peterfurth.sites.northeastern.edu/files/2014/05/LTS-Tables-v2.2.pdf). His scale runs from 1, suitable for children, to 4, acceptable only to the "strong and fearless". Out in the country, mine is more lenient. Take a two-lane road with a center line and no bike lane, where cars do about 40 mph. He rates it a 4 from 1,501 cars a day. My model calls it as easy as an empty road up to about 2,900.
 
 ## Finding a ride
 
@@ -147,57 +165,29 @@ It's 33 km with 909 m of climbing, the longest climb gaining 459 m. The climbing
 
 About 11% of the ride is miserable, which is under the free 15%. Together that makes 0.83.
 
-A home's score takes its best ride, with a little off if there's no good second or third choice. Short rides of up to 33 km count for 70%, and long ones of up to 77 km for 30%. A place gets the median of 30 random homes.
+A home's score takes its best ride, with 10% off if there's only one other good ride, and 20% off if there's none. Short rides of up to 33 km count for 70%, and long ones of up to 77 km for 30%. A place gets the median of 30 random homes.
 
 ## "That's obviously wrong"
 
-I'd like to say the rules came from first principles. They came from me looking at results and complaining.
+Before there was a model, I rated five places I'm familiar with from 1 to 10: Woodside 10, Atlanta and Pasadena 8, Portland 7, and the flat middle of the San Fernando Valley 3. Then I started iterating.
 
-Before there was a model, I rated five places from 1 to 10: Woodside 10, Atlanta and Pasadena 8, Portland 7, and the flat middle of the San Fernando Valley 3 at best. Then the versions began.
+![Scores of the five places under each version of the rules. Each line starts when a place was first scored, and versions 7 and 10 were never used on these five](/assets/article_images/2026-12-24-where-should-a-cyclist-live/versions.png)
 
-![Scores of the five places under each version of the rules. Each line starts when a place was first scored, and version 7 was never used to score one](/assets/article_images/2026-12-24-where-should-a-cyclist-live/versions.png)
+**Version 1** counted how much quiet road you could reach, and it preferred the flat streets of Redwood City to the hills of Woodside next door. Any cyclist who has seen both would laugh. The mistake was averaging over every street nearby, when most of those roads were noise. Version 2 fixed that.
 
-**Version 1** counted how much quiet road you could reach, and it preferred the flat streets of Redwood City to the hills of Woodside next door. Any cyclist who has seen both would laugh. The mistake was averaging over every street nearby, when riders choose their roads. Version 2 fixed that.
+**Version 2** then gave the San Fernando Valley a 7, because there are some great climbs in reach. However, so are heavy traffic, depressing scenery and stop signs, which is why I rated it so low, but the model had barely noticed them. That's when I transitioned to scoring whole rides, dull parts included.
 
-**Version 2** then gave the San Fernando Valley 0.73. My reasons for rating it so low were heavy traffic, depressing scenery and stop signs, and the model had barely noticed them. That's when it started scoring whole rides, dull parts included.
-
-And so on. Pasadena and Portland were kept out of it: the code refused to score them until I had frozen the rules at version 8. They then landed in the order I'd rated them, though one of the five conditions I'd set in advance failed. Portland scored higher than Atlanta on climbing.
-
-**Version 9** came after I saw the California ranking, which is where Part 2 begins.
+And so on. Pasadena and Portland were kept out until I had frozen the rules at version 8. They then landed in the order I'd rated them, though Portland scored higher than Atlanta on climbing. I don't think so.
 
 # Part 2: Results
 
-> **DRAFT:** the numbers in this part marked "version 8" are superseded, and the gaps wait for the final version 9 runs.
+## What changed after version 8
 
-## Five places
+I had frozen the rules at version 8. Then I ran California, and first place, among places where people actually live, went to **Twentynine Palms**, in the Mojave Desert.
 
-| Place | My rating | Score | Range, high to low traffic |
-| --- | --- | --- | --- |
-| Woodside | 10 | 0.88 | 0.66 to 0.91 |
-| Atlanta | 8 | 0.60 | 0.57 to 0.74 |
-| Pasadena | 8 | 0.49 | 0.37 to 0.65 |
-| Portland | 7 | 0.49 | 0.45 to 0.55 |
-| San Fernando Valley | 3 or lower | 0.33 | 0.22 to 0.44 |
+That's obviously crazy. From June to August, only 19% of days there are dry and below 95°F, against 92% around Woodside. And the wind! But the model measured the weather along the ride, which climbed to cooler land, and it only counted good days per year, so a brutal summer hardly showed. So I unfroze the rules and made three changes.
 
-> **GAP:** confirm these when version 9 is final.
-
-Use the scores to rank places, not as marks out of ten. The order matches mine, but only just: Pasadena and Portland are tied. Pasadena scored 0.60 under version 8, and its fall comes from one road, Angeles Crest Highway. It's posted at 40 mph with no mapped shoulder, and carries about 3,150 cars a day. The limit for "easy" at that speed is about 2,900. One road, just over one line I drew, moved a whole city.
-
-Woodside comes with a warning too. Under version 8 it scored 0.87 from 30 random homes. With 180 homes it was 0.78. The first draw was lucky. In a place where some homes back onto the hills and others onto a highway, which doors you knock on matters.
-
-## California
-
-To score a whole state, I cut it into hexagons 5 km across. All 4,439 with enough homes got a quick score from six homes each. The best were then scored again from 30 new homes.
-
-The checks I had written down in advance didn't go smoothly:
-
-- **The statewide data had to reproduce scores I already had.** It failed, because of Woodside's lucky draw. Using the same homes in both, the scores matched, so I replaced the check. I did that after seeing it fail, which you should know.
-- **The quick pass wasn't supposed to lose good places.** I'd planned to keep the best 300 hexagons. That would have missed 7 of the 15 best places in a random sample, so I widened the cut to 450.
-- **The ranking wasn't supposed to be a map of wealth.** This one passed. The correlation between score and household income was -0.20 across all hexagons, and -0.02 where at least 5,000 people live (version 8).
-
-Then I looked at the winner. Among places where people actually live, the best cycling in California was in **Twentynine Palms**, in the Mojave Desert.
-
-It isn't. From June to August, only 19% of days there are dry and below 95°F, against 92% around Woodside. But the model measured weather along the ride, which climbed to cooler land, and it only counted good days per year, so a brutal summer hardly showed. Version 9 measures weather at home and looks at the worst three months in a row:
+**Version 9** measures weather at home, and looks at the worst three months in a row:
 
 ```python
 def weather_score(days_per_year, worst_season_share):
@@ -205,29 +195,95 @@ def weather_score(days_per_year, worst_season_share):
     return np.sqrt(rideable_days_score(days_per_year) * scale(worst_season_share, 0, 2 / 3))
 ```
 
-It also added the penalty for fast traffic, which the model had been blind to.
+It also added a penalty for fast cars, which the model had been blind to.
 
-> **GAP:** final California ranking and map (version 9), the top regions, where Twentynine Palms ends up, and the three checks repeated.
+**Version 10** keeps rides on pavement. OpenStreetMap often doesn't say what a country road is made of, and I had been assuming asphalt. In Oregon, that sent people down logging roads. Now, where no map or agency gives the surface, the model estimates it from the kind of road and what surrounds it.
+
+**Version 11** makes variety count twice as much, because riding the same good road every day gets old:
+
+```python
+WORTH_RIDING = 0.70
+VARIETY = (0.80, 0.90, 1.00)  # with 0, 1 or 2 other rides worth doing
+```
+
+So how did it do?  Here are the five places I ranked and the model's estimates.
+
+| Place | My rating | Model |
+| --- | --- | --- |
+| Woodside | 10 | 8 |
+| Atlanta | 8 | 5 |
+| Pasadena | 8 | 4 |
+| Portland | 7 | 4 |
+| San Fernando Valley | 3 at best | 3 |
+
+The order is about right, but the model is a much harsher judge than I am. 
+
+**Woodside** gets an 8 here and a 9 in the chart above. The chart uses 30 random homes per place, and that draw was lucky. This table uses 180 for Woodside and 60 for the rest. Woodside needs more because its homes split into two groups, one scoring 5 to 7 and the other 8 to 10, which goes to show it matters where you start.
+
+**Pasadena** fell from 6 to 5 in version 9 because of one road, Angeles Crest Highway. It's posted at 40 mph with no mapped shoulder, and carries about 3,150 cars a day. The model's limit for "easy" on a road like that is about 2,900, so Angeles Crest just misses it, and many of Pasadena's best rides go that way. Version 11 then took it from 5 to 4, because Pasadena doesn't have enough different good rides.
+
+## California
+
+To score a whole state, I cut it into hexagons 5 km across. In California, 3,652 of them have enough homes on paved roads, and 1,242 of those have at least 5,000 people. Each got a quick score from six homes, and the best were scored again from 30.
+
+![Two maps of California, one of hexagons with at least 5,000 people and one of every hexagon with homes, colored by score](/assets/article_images/2026-12-24-where-should-a-cyclist-live/california.png)
+
+These are the best regions where people live. A region is a group of high-ranked hexagons that touch.
+
+| Region | Best hexagon | If traffic is heavier | Typical hexagon | Hexagons |
+| --- | --- | --- | --- | --- |
+| Woodside, Los Gatos, Los Altos Hills | 9.3 | 6.4 | 6.4 | 37 |
+| Magalia, Paradise | 9.2 | 9.3 | 7.9 | 3 |
+| Mono Vista | 9.2 | 5.7 | 9.2 | 1 |
+| Piedmont, Moraga, Berkeley | 9.0 | 7.3 | 6.6 | 32 |
+| Livermore, Pleasanton | 9.0 | 8.0 | 6.6 | 7 |
+| Sebastopol | 8.9 | 8.3 | 8.7 | 2 |
+| Jackson | 8.8 | 6.5 | 8.8 | 1 |
+| Lake Wildwood | 8.7 | 7.1 | 8.7 | 1 |
+
+The top few are too close for their exact order to mean much. The third column matters more. Most traffic numbers are estimates, and it shows what happens if the real ones are at the high end. Woodside loses 3 points. Sebastopol loses about half of one.
+
+Beyond the Bay Area, the pattern is the Sierra foothills: Magalia, Lake Wildwood, Jackson, Mono Vista. If you don't need neighbors, the "everywhere" map is better still. The hills above Monte Sereno, Woodside and Stinson Beach all score 9.9.
+
+Twentynine Palms is now 162nd.
+
 
 ## Oregon
 
-Oregon is a chance to try the rules somewhere new. It isn't a perfectly clean test, because Portland is one of my five rated places. I don't know the rest of the state well. Before any scoring, I wrote down that Grants Pass and Bend "seemed nice".
+Oregon was a chance to try the rules somewhere I'm new to and don't know well. It has 860 hexagons with enough homes on paved roads, and 164 with at least 5,000 people.
 
-> **GAP:** Oregon ranking and map, with the ranks of Grants Pass and Bend.
+![Two maps of Oregon, one of hexagons with at least 5,000 people and one of every hexagon with homes, colored by score](/assets/article_images/2026-12-24-where-should-a-cyclist-live/oregon.png)
+
+| Region | Best hexagon | If traffic is heavier | Typical hexagon | Hexagons |
+| --- | --- | --- | --- | --- |
+| The Dalles, Chenoweth | 7.8 | 7.2 | 7.7 | 2 |
+| Bethany, Rockcreek, Cedar Mill | 7.4 | 6.9 | 6.8 | 3 |
+| Medford, Phoenix, Talent | 7.0 | 5.7 | 5.8 | 7 |
+| St. Helens | 6.8 | 4.7 | 6.8 | 1 |
+| Veneta | 6.8 | 6.7 | 6.8 | 1 |
+
+The riding isn't the problem. All five get at least 9 for quiet roads. What holds them back is winter: in the worst three months, only about 20 to 30% of days are good ones.
+
+Before any scoring, I suspected Grants Pass and Bend would score well because driving through they seemed nice. The model puts them 19th and 22nd of the 164, both at 6.0. Bend holds up if traffic is heavier. Grants Pass falls to 3.6.
+
+Oregon also changes a lot if you'll ride **gravel**. Ashland goes to the top with 8.6, followed by Madras with 8.4. But the model charges nothing extra for gravel, and it doesn't hold back: the best short ride from Ashland's best hexagon is 28 km of gravel out of 32.
+
 
 ## How much of this should you believe?
 
 - **The rules were shaped by one rider's opinions.** Mine. When the model agrees with me, that isn't proof, because I kept changing it until it did.
+- **Woodside's lead depends on what I call easy traffic.** Furth would put a 40 mph country road in his most stressful class from 1,501 cars a day. I call it easy up to about 2,900. I tried his number: I lowered my limit until "easy" ended at 1,500 at that speed, and scored the same homes again, and Kings Mountain Road (i.e., paradise) went from feeling like an empty road to feeling 74% longer than it is. Woodside fell from 8.4 to 5.8, while Atlanta only went from 5.5 to 5.3, so a lead of 3 points shrank to half a point. I kept my limit, because that climb does feel empty to me. If it wouldn't to you, trust Woodside's score less.
 - **It still can't spot a quiet connector** better than road type can. It ranks places. Don't use it to judge a single road.
-- **Quiet roads are the least measured.** Their traffic is mostly estimated, which is why the scores come with a range.
-- **It can't see** aggressive drivers, dogs, broken pavement nobody has mapped, or the Sunday crowds on a road that's empty on Tuesday.
-- **It leaves out** air quality, wildfire smoke, house prices, and whether you'd want to live there for any other reason.
+- **Quiet roads are the least measured.** Their traffic is mostly estimated, which is why I show what happens if it's heavier.
+- **Pavement is often a guess.** The model only calls a small country road paved when it's fairly sure. In tests, it found 75% of the paved ones in California but only 40% in Oregon, so remote places may score too low.
+- **It can't see** aggressive drivers, dogs (one almost got me in Texas), broken pavement nobody has mapped, or the Sunday crowds on a road that's empty on Tuesday.
+- **It leaves out** air quality, wildfire, house prices, and whether you'd want to live there for any other reason. Magalia, second in California, burned along with Paradise in the 2018 Camp Fire. Nothing in the score knows that.
 - **Roads stop at the state line**, so towns near a border may score too low.
 
 The best test is one I can't run from a laptop. If you ride somewhere the model gets badly wrong, I'd like to hear about it. That's how it got this far.
 
 ## Data
 
-Roads are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, under the Open Database License, downloaded from Geofabrik. Elevation is from USGS 3DEP. Tree canopy and land cover are from NLCD (MRLC). Weather is from gridMET. Traffic is from the FHWA's HPMS 2024, checked against City of Los Angeles counts. Caltrans counts helped set how far the estimated car trips reach. Population is from GHSL (European Commission, JRC). Income, used only as a check, is from the US Census Bureau.
+Roads are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, under the Open Database License, downloaded from Geofabrik. Elevation is from USGS 3DEP. Tree canopy and land cover are from NLCD (MRLC). Road surfaces that OpenStreetMap doesn't give are partly from US Forest Service and Bureau of Land Management road files. Weather is from gridMET. Traffic is from the FHWA's HPMS 2024, checked against City of Los Angeles counts. Caltrans counts helped set how far the estimated car trips reach. Population is from GHSL (European Commission, JRC). Income, used only as a check, is from the US Census Bureau.
 
 {% include table-style.html %}
