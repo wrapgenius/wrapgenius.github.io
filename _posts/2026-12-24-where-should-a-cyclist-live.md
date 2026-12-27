@@ -9,7 +9,7 @@ permalink: /:categories/:year/:month/:day/:title
 
 I'm a dedicated cyclist, and have for a long time imagined using public tools like OpenStreetMap, traffic literature, and some common sense, to try and rank the best cities and towns for road cycling.  Part of this is motivated by my time in Redwood City, where I would regularly ride up Kings Mountain Road (personal KOM 36:16), and on good days ride down Old La Honda, wave at Neil Young's ranch on my way to the coast, and back up Tunitas Creek Road (just a killer climb)... and I've been chasing that wave ever since. The goal here is to figure out if RWC and surroundings really are unique, or if there's somewhere else I can go to get that same ride quality (but at a fraction of the cost). Not the best places to visit, and not the most famous climbs, but places where you can roll out of the garage and have a good ride.
 
-Now Claude Code makes that easy to turn around in a couple of days! So over the holiday I built a model called `cycling-utopia` to figure this out. This post explains how it works, then shows what it finds in five states. The interactive maps are at [marcoviero.com/cycling-utopia](https://www.marcoviero.com/cycling-utopia/state.html), and all the code is on [GitHub](https://github.com/marcoviero/cycling-utopia).  Note, this post was drafted with Claude and edited by me.  Also note, this is in metric (sorry, I'm Canadian).
+Now Claude Code makes that easy to turn around in a couple of days! So over the holiday I built a model called `cycling-utopia` to figure this out. This post explains how it works, then shows what it finds in five states. The interactive maps are at [marcoviero.com/cycling-utopia](https://www.marcoviero.com/cycling-utopia/state.html){:target="_blank" rel="noopener"}, and all the code is on [GitHub](https://github.com/marcoviero/cycling-utopia){:target="_blank" rel="noopener"}.  Note, this post was drafted with Claude and heavily edited by me.  Also note, this is in metric (sorry, I'm Canadian).
 
 # Rides not Roads
 
@@ -30,7 +30,7 @@ None of the scoring is machine learning. Every rule and weight is a number I cho
 
 ## 1. What a road costs
 
-Bigger roads have published traffic counts. Quiet roads, the ones that matter most here, mostly don't, so the model estimates them in two ways and keeps the higher number. The first way is a typical number for each type of road, in town and in the country. The [full list](https://github.com/marcoviero/cycling-utopia/blob/main/src/cycling_utopia/traffic.py) has 20, from motorways to bike paths. These four are the ones that matter most for riding:
+Bigger roads have published traffic counts. Quiet roads, the ones that matter most here, mostly don't, so the model estimates them in two ways and keeps the higher number. The first way is a typical number for each type of road, in town and in the country. The [full list](https://github.com/marcoviero/cycling-utopia/blob/main/src/cycling_utopia/traffic.py){:target="_blank" rel="noopener"} has 20, from motorways to bike paths. These four are the ones that matter most for riding:
 
 | Type of road | Low | Middle | High |
 | --- | --- | --- | --- |
@@ -214,17 +214,17 @@ Beyond the Bay Area, the pattern is the Sierra foothills: Magalia, Lake Wildwood
 ## How much of this should you believe?
 
 - **The rules were shaped by my own preferences.** E.g., some might disagree about Angeles Crest being too busy to count as a good ride.  But the code is public, so change it if that's you.
-- **Woodside's lead depends on what I call easy traffic.** Traffic engineers have a published scale for this, Peter Furth's [Level of Traffic Stress](https://peterfurth.sites.northeastern.edu/files/2014/05/LTS-Tables-v2.2.pdf). He would put a two-lane, 40 mph country road in his most stressful class from 1,501 cars a day. I call it easy up to about 2,900. When I tried his number, Woodside fell from 8.4 to 5.8, while Atlanta only went from 5.5 to 5.3. I kept my limit, because Kings Mountain Road does feel empty to me. If it wouldn't to you, trust Woodside's score less.
+- **Woodside's lead depends on what I call easy traffic.** Traffic engineers have a published scale for this, Peter Furth's [Level of Traffic Stress](https://peterfurth.sites.northeastern.edu/files/2014/05/LTS-Tables-v2.2.pdf){:target="_blank" rel="noopener"}. He would put a two-lane, 40 mph country road in his most stressful class from 1,501 cars a day. I call it easy up to about 2,900. When I tried his number, Woodside fell from 8.4 to 5.8, while Atlanta only went from 5.5 to 5.3. I kept my limit, because Kings Mountain Road does feel empty to me. If it wouldn't to you, trust Woodside's score less.
 - **Quiet roads are the least measured.** Their traffic is mostly estimated, which is why I show what happens if it's heavier.
 - **Pavement is often a guess.** In tests, the model found 75% of the small paved country roads in California but only 40% in Oregon, so remote places may score too low.
 - **It can't see** aggressive drivers, dogs (one almost got me in Texas), broken pavement nobody has mapped, or the Sunday crowds on a road that's empty on Tuesday. Think the Beltline in Atlanta (impossible on weekends), or a seaside town in summer.
 - **It leaves out** air quality, wildfire, house prices, and whether you'd want to live there for any other reason. Magalia, second in California, burned along with Paradise in the 2018 Camp Fire. Nothing in the score knows that.
 - **Roads stop at the state line**, so towns near a border may score too low.
 
-The best test is one I can't run from a laptop. If you ride somewhere the model gets badly wrong, I'd like to hear about it: [open an issue on GitHub](https://github.com/marcoviero/cycling-utopia/issues). That's how it got this far.
+The best test is one I can't run from a laptop. If you ride somewhere the model gets badly wrong, I'd like to hear about it: [open an issue on GitHub](https://github.com/marcoviero/cycling-utopia/issues){:target="_blank" rel="noopener"}. That's how it got this far.
 
 ## Data
 
-Roads are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, under the Open Database License, downloaded from Geofabrik. Elevation is from USGS 3DEP. Tree canopy and land cover are from NLCD (MRLC). Road surfaces that OpenStreetMap doesn't give are partly from US Forest Service and Bureau of Land Management road files. Weather is from gridMET. Traffic is from the FHWA's HPMS 2024, checked against City of Los Angeles counts. Caltrans counts helped set how far the estimated car trips reach. Population is from GHSL (European Commission, JRC). Income, used only as a check, is from the US Census Bureau.
+Roads are © [OpenStreetMap](https://www.openstreetmap.org/copyright){:target="_blank" rel="noopener"} contributors, under the Open Database License, downloaded from Geofabrik. Elevation is from USGS 3DEP. Tree canopy and land cover are from NLCD (MRLC). Road surfaces that OpenStreetMap doesn't give are partly from US Forest Service and Bureau of Land Management road files. Weather is from gridMET. Traffic is from the FHWA's HPMS 2024, checked against City of Los Angeles counts. Caltrans counts helped set how far the estimated car trips reach. Population is from GHSL (European Commission, JRC). Income, used only as a check, is from the US Census Bureau.
 
 {% include table-style.html %}
