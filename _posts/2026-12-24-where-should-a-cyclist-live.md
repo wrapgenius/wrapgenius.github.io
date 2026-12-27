@@ -7,7 +7,7 @@ author: marco viero
 permalink: /:categories/:year/:month/:day/:title
 ---
 
-I'm a cyclist (lycra and all), and have for a long time imagined using public tools like OpenStreetMap, traffic literature, and some common sense to try and rank the best cities and towns for road cycling.  Part of this is motivated by my time in Redwood City, where I would regularly ride up Kings Mountain Road (personal KOM 36:55) --- which if you don't know, is the most magical road on the planet --- and on good days ride down Old La Honda, wave at Neil Young's ranch on my way to the coast, and back up Tunitas Creek Road (just a killer climb)... and I've been chasing that wave ever since. The goal here is to figure out if RWC and surroundings really are unique, or if there's somewhere I can go and get that same ride quality, but in a place that I'm not priced out of. Not the best places to visit, and not the most famous climbs, but places where you can roll out of the garage and have a good ride.
+I'm a cyclist (lycra and all), and have for a long time imagined using public tools like OpenStreetMap, traffic literature, and some common sense, to try and rank the best cities and towns for road cycling.  Part of this is motivated by my time in Redwood City, where I would regularly ride up Kings Mountain Road (personal KOM 36:16) --- which if you don't know, is the most magical road on the planet --- and on good days ride down Old La Honda, wave at Neil Young's ranch on my way to the coast, and back up Tunitas Creek Road (just a killer climb)... and I've been chasing that wave ever since. The goal here is to figure out if RWC and surroundings really are unique, or if there's somewhere I can go and get that same ride quality, but in a place that I'm not priced out of. Not the best places to visit, and not the most famous climbs, but places where you can roll out of the garage and have a good ride.
 
 Now Claude Code makes that easy to turn around in a couple of days! So over the holiday I built a model called `cycling-utopia` to figure this out. [Part 1](#part-1-motivation-and-code) explains the method, and walks through the code that matters. [Part 2](#part-2-results) covers California and Oregon. The interactive maps are at [marcoviero.com/cycling-utopia](https://www.marcoviero.com/cycling-utopia/state.html).
 
@@ -17,7 +17,7 @@ Now Claude Code makes that easy to turn around in a couple of days! So over the 
 
 I started by identifying qualities that make an area great: a dense network of quiet side streets that allow you to avoid the main arteries; a canopy of trees; rolling hills or sustained climbs; bike lanes when you need them; and weather that lets you get outside 9+ months of the year. Find the towns full of **quiet connectors**, I thought, and you've found the good riding.
 
-The first version did roughly that. It added up the quiet roads within reach of a home, and averaged the climbing and scenery over all of it. But that method suffers from averaging a few good roads with the many more uninspiring ones you'd never take anyway. The second version scored only the *best* roads within reach, but that backfired by giving places like the San Fernando Valley, which I'd rate 3 out of 10 at best, scores closer to 7. While there are good roads within reach of the Valley, the trouble is everything you ride through to get to them. A list of just good roads leaves that out.
+The first version did roughly that. It added up the quiet roads within reach of a home, and averaged the climbing and scenery over all of it. But that method suffers from averaging a few good roads with the many more uninspiring ones you'd never take anyway. So the second version scored only the *best* roads within reach, but that backfired by giving places like the San Fernando Valley, which I'd rated 3 out of 10 at best, scores closer to 7. That's because while there are good roads within reach of the Valley, the trouble is all the awful roads you ride through to get to them. A list of just good roads leaves that out.
 
 But a full *ride* doesn't. It has to start at a front door, get to the good stuff, and somehow come back, so it counts every dull or nasty kilometer along the way. So I stopped scoring **roads** and started scoring **rides**: pick a real front door, find the best rides from it, and score each one from start to finish. With that change, along with estimates for stop signs missing from the map, the Valley dropped to 4.
 
@@ -45,7 +45,7 @@ So the model now uses both traffic and road type. In town, residential streets c
 
 ## How many cars is too many?
 
-Everything starts with traffic. Bigger roads have published counts. Quiet roads, the ones that matter most here, mostly don't, so the model estimates them from the type of road and from how many car trips would naturally pass along it.
+Everything starts with traffic. Bigger roads have published counts; quiet roads, the ones that matter most here, mostly don't, so the model estimates them from the type of road and from how many car trips would naturally pass along it.
 
 The idea of estimating a range of car traffic numbers comes from the research. A [study of minor roads in England and Wales](https://arxiv.org/html/2510.18548v1) predicted ranges instead of single numbers, and 88% of real counts fell inside them. So every road here gets a low, middle and high estimate, and I check whether a place still scores well at the high one.
 
@@ -91,29 +91,11 @@ for i, going in enumerate(out):
         )
 ```
 
-The last condition comes straight from me: at most half a mile along busy roads, over the whole ride. If you can't get out of your neighborhood without breaking it, your house scores zero.
+The last condition comes from my aversion to busy roads: at most half a mile over the whole ride. If you can't get out of your neighborhood without breaking it, your house scores zero.
 
-The most promising candidates are then traced street by street and measured exactly. The search can miss a good ride, so a score may be slightly low. But the ride behind it is always one you could go and do.
+The most promising candidates are then traced street by street and measured exactly. The search can miss a good ride, so a score may be slightly low.  But every score comes from an actual route you can see on the map, not from an average of the roads nearby.
 
-You can see the rule at work in some made-up towns I use as tests. All three are flat grids of main roads and quiet streets, 12 km across:
-
-```python
-for make in (quiet_mesh, arterial_grid, cul_de_sacs):
-    town = make()
-    finder = RideFinder(RidingNetwork(town, estimate_traffic(town)["middle"].to_numpy()))
-    door = central_door(town)
-    finder.prepare(np.array([door]), 33_000)
-    best = finder.best_rides(door, 33_000)
-    print(make.__name__, round(best[0].parts["quiet_riding"], 2) if best else "no ride")
-```
-
-```
-quiet_mesh 0.83
-arterial_grid no ride
-cul_de_sacs no ride
-```
-
-In the first town, the quiet streets carry straight on across the main roads. In the second they never line up, and in the third they're dead ends. Those two have plenty of quiet streets and nowhere to go.
+The half-mile limit is what catches neighborhoods that are quiet but boxed in. I tested it on three made-up towns, all flat, all with plenty of quiet streets between the main roads. Where the quiet streets carry on across the main roads, the model finds a good ride. Where they don't line up, or they're dead ends, it finds none: the only way out is along a main road, and that uses up the half mile before you get anywhere.
 
 ## Scoring a ride
 
@@ -127,7 +109,7 @@ Each ride gets five scores between 0 and 1:
 | Good weather | 15 | 120 good days a year, or a season with none | 300 good days, and no terrible season |
 | Few stops | 10 | 3 stops per km | 1 every 5 km |
 
-Then they're combined:
+Then they're combined as a geometric mean
 
 ```python
 def total_scores(parts: Mapping[str, np.ndarray], weights: Mapping[str, float] = WEIGHTS):
@@ -139,7 +121,7 @@ def total_scores(parts: Mapping[str, np.ndarray], weights: Mapping[str, float] =
     return np.exp(sum(a * b for a, b in zip(w, logs, strict=True)) / w.sum())
 ```
 
-A plain average would let sunshine make up for traffic. A geometric mean mostly doesn't: a weak spot drags everything down. That's how rides work too. Nobody comes home from an hour on a six-lane road and says that at least it was sunny.
+A plain average would let sunshine make up for traffic; a geometric mean mostly doesn't: a weak spot drags everything down. That's how rides work too. Nobody comes home from an hour on a six-lane road and says that at least it was sunny.
 
 One more rule handles rides that are fine on average but have a grim stretch. A kilometer is *miserable* if it's trafficky, or paved over with hardly a tree. The first 15% is free, because getting out of town is normal. After that, you pay:
 
