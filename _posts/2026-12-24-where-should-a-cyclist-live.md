@@ -4,6 +4,8 @@ title:  "Where Should a Cyclist Live?"
 date:  2026-12-24
 categories: cycling
 author: marco viero
+image: /assets/article_images/2026-12-24-where-should-a-cyclist-live/map-page.png
+image2: /assets/article_images/2026-12-24-where-should-a-cyclist-live/map-page-small.png
 permalink: /:categories/:year/:month/:day/:title
 ---
 
