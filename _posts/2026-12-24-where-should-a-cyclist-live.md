@@ -47,6 +47,8 @@ So the model now uses both traffic and road type. In town, residential streets c
 
 Everything starts with traffic. Bigger roads have published counts. Quiet roads, the ones that matter most here, mostly don't, so the model estimates them from the type of road and from how many car trips would naturally pass along it.
 
+The idea of estimating a range of car traffic numbers comes from the research. A [study of minor roads in England and Wales](https://arxiv.org/html/2510.18548v1) predicted ranges instead of single numbers, and 88% of real counts fell inside them. So every road here gets a low, middle and high estimate, and I check whether a place still scores well at the high one.
+
 Traffic then becomes **effort**: how many quiet kilometers a kilometer feels like. An empty road has an effort of 1. A busy one has an effort of 5.
 
 ```python
