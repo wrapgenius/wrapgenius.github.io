@@ -260,7 +260,7 @@ Oregon also changes a lot if you'll ride **gravel**. Ashland goes to the top wit
 - **It leaves out** air quality, wildfire, house prices, and whether you'd want to live there for any other reason. Magalia, second in California, burned along with Paradise in the 2018 Camp Fire. Nothing in the score knows that.
 - **Roads stop at the state line**, so towns near a border may score too low.
 
-The best test is one I can't run from a laptop. If you ride somewhere the model gets badly wrong, I'd like to hear about it. That's how it got this far.
+The best test is one I can't run from a laptop. If you ride somewhere the model gets badly wrong, I'd like to hear about it: [open an issue on GitHub](https://github.com/marcoviero/cycling-utopia/issues). That's how it got this far.
 
 ## Data
 
