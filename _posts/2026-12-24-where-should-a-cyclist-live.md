@@ -7,7 +7,7 @@ author: marco viero
 permalink: /:categories/:year/:month/:day/:title
 ---
 
-I'm a cyclist (lycra and all), and have for a long time imagined using public tools like OpenStreetMap, traffic literature, and some common sense to try and rank the best cities and towns for road cycling.  Part of this is motivated by my time in Redwood City, where I would regularly ride up Kings Mountain Road (personal KOM 36:55) --- which if you don't know, is the most magical road on the planet --- and on good days ride down Old La Honda, wave at Neil Young's ranch on my way to the coast, and back up Tunitas Creek Road (just a killer climb)... and I've been chasing that wave ever since. The goal here is to figure out if RWC and surroundings really is unique, or is there somewhere can I go and get that same ride quality, but in a place that I'm not priced out of? Not the best places to visit, and not the most famous climbs, but places where you can roll out of the garage and have a good ride.
+I'm a cyclist (lycra and all), and have for a long time imagined using public tools like OpenStreetMap, traffic literature, and some common sense to try and rank the best cities and towns for road cycling.  Part of this is motivated by my time in Redwood City, where I would regularly ride up Kings Mountain Road (personal KOM 36:55) --- which if you don't know, is the most magical road on the planet --- and on good days ride down Old La Honda, wave at Neil Young's ranch on my way to the coast, and back up Tunitas Creek Road (just a killer climb)... and I've been chasing that wave ever since. The goal here is to figure out if RWC and surroundings really are unique, or if there's somewhere I can go and get that same ride quality, but in a place that I'm not priced out of. Not the best places to visit, and not the most famous climbs, but places where you can roll out of the garage and have a good ride.
 
 Now Claude Code makes that easy to turn around in a couple of days! So over the holiday I built a model called `cycling-utopia` to figure this out. [Part 1](#part-1-motivation-and-code) explains the method, and walks through the code that matters. [Part 2](#part-2-results) covers California and Oregon. The interactive maps are at [marcoviero.com/cycling-utopia](https://www.marcoviero.com/cycling-utopia/state.html).
 
@@ -49,25 +49,21 @@ Everything starts with traffic. Bigger roads have published counts. Quiet roads,
 
 The idea of estimating a range of car traffic numbers comes from the research. A [study of minor roads in England and Wales](https://arxiv.org/html/2510.18548v1) predicted ranges instead of single numbers, and 88% of real counts fell inside them. So every road here gets a low, middle and high estimate, and I check whether a place still scores well at the high one.
 
-Traffic then becomes **effort**: how many quiet kilometers a kilometer feels like. An empty road has an effort of 1. A busy one has an effort of 5.
+The model needs a way to say how much worse a busy road is than a quiet one, so I gave traffic a cost, called **effort**. Each kilometer is multiplied by it: at an effort of 3, 1 km counts as 3 km of quiet road. The numbers are my judgment, not measurements. They work in three steps:
+
+1. **Count the cars.** A bike lane or shoulder halves them.
+2. **Count fast cars for more.** Above 35 mph, the number goes up steeply. Without a bike lane or shoulder, each car counts as 1.7 at 40 mph and as 6 at 55 mph.
+3. **Turn that number into effort.** Up to 5,000 cars a day there's no penalty, so the effort is 1. From there it climbs to 5 at 8,000 cars, and stops. In town, on anything bigger than a residential street, it starts climbing at 1,500.
+
+Take Angeles Crest Highway, above Pasadena. It has about 3,150 cars a day, a 40 mph limit and no mapped shoulder. Those count as about 5,400 cars, just over the limit, so each kilometer costs 1.6.
+
+In code, where `felt` is the number from step 1, `easy` is where effort starts to climb and `busy_min` is 8,000:
 
 ```python
-felt = cars_per_day * np.where(s["bike_space"], rules.bike_space_factor, 1.0)
-...
-easy = np.where(bigger_in_town, rules.easy_max_town, rules.easy_max)
-easy = np.minimum(easy, 0.99 * busy_min)
-power = np.where(s["bike_space"], rules.speed_power_bike_space, rules.speed_power)
 fast = np.maximum(s["car_mph"].to_numpy(float) / rules.calm_mph, 1) ** power
 share = np.log(np.maximum(felt * fast, 1) / easy) / np.log(busy_min / easy)
 self.effort = 1 + (rules.busy_effort - 1) * np.clip(share, 0, 1)
 ```
-
-In words:
-
-- A bike lane or shoulder halves the traffic you feel (`bike_space_factor`).
-- Up to 5,000 cars a day feels as easy as an empty road. For streets bigger than residential in town, the limit is 1,500.
-- Above that, effort climbs until it reaches 5 at 8,000 cars a day.
-- Cars going faster than 35 mph count for more. Without a bike lane, 2,900 cars a day at 40 mph feel like 5,000 slow ones. At 55 mph, 800 do.
 
 Traffic engineers have a published version of the same idea, Peter Furth's [Level of Traffic Stress](https://peterfurth.sites.northeastern.edu/files/2014/05/LTS-Tables-v2.2.pdf). His scale runs from 1, suitable for children, to 4, acceptable only to the "strong and fearless". Out in the country, mine is more lenient. Take a two-lane road with a center line and no bike lane, where cars do about 40 mph. He rates it a 4 from 1,501 cars a day. My model calls it as easy as an empty road up to about 2,900.
 
@@ -125,7 +121,7 @@ Each ride gets five scores between 0 and 1:
 
 | Ingredient | Weight | Scores 0 | Scores 1 |
 | --- | --- | --- | --- |
-| Quiet riding | 45 | feels twice as long as it is | every km feels like a quiet one |
+| Quiet riding | 45 | costs twice its length | every km feels like a quiet one |
 | Climbing | 15 | 2 m per km and no real climb | 12 m per km and a 400 m climb |
 | Scenery | 15 | bare or built up | trees over half the land, or 80% of it natural |
 | Good weather | 15 | 120 good days a year, or a season with none | 300 good days, and no terrible season |
