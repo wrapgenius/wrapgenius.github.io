@@ -5,7 +5,7 @@ plugins:
   - jekyll-paginate
   - jekyll-jupyter-notebook
 
-theme: metaphor
+#theme: metaphor  # GitHub Pages no longer has it, and the site uses its own layouts
 #theme: minimal-mistakes-jekyll
 
 # Site settings
