@@ -90,7 +90,7 @@ The last condition comes from my aversion to busy roads: at most half a mile ove
 
 The best 150 candidates are then traced street by street and measured exactly. The search can miss a good ride, so a score may be slightly low. But every score comes from an actual route, not from an average of the roads nearby.
 
-There is a catch: the best way home is often the way you came. The model gives no credit for a loop (yet), so most of the rides on the map are out-and-backs, even where a good loop exists.
+There is a catch: the best way home is often the way you came. The scores give no credit for a loop, but the rides listed on the map do favor them, so you'll see a loop first where there's a good one.
 
 ## 3. Scoring a ride
 
@@ -106,7 +106,7 @@ Each ride gets five scores between 0 and 1:
 
 Quiet riding is where the effort from step 1 comes in: it compares the ride's length with its cost. Crossing a busy road adds to the cost too.
 
-Weather is measured at home. A good day is dry, averages above 40°F and stays below 95°F. The score looks at the whole year and also at the worst three months in a row, so a lovely spring doesn't hide a brutal summer or a wet winter:
+Weather is measured at home. A good day is dry, averages above 4.5°C and stays below 35°C. The score looks at the whole year and also at the worst three months in a row, so a lovely spring doesn't hide a brutal summer or a wet winter:
 
 ```python
 def weather_score(days_per_year, worst_season_share):
