@@ -11,7 +11,7 @@ permalink: /:categories/:year/:month/:day/:title
 
 I'm a dedicated cyclist, and have for a long time imagined using public tools like OpenStreetMap, traffic literature, and some common sense, to try and rank the best cities and towns for road cycling.  Part of this is motivated by my time in Redwood City, where I would regularly ride up Kings Mountain Road (personal KOM 36:16), and on good days ride down Old La Honda, wave at Neil Young's ranch on my way to the coast, and back up Tunitas Creek Road (just a killer climb)... and I've been chasing that wave ever since. The goal here is to figure out if RWC and surroundings really are unique, or if there's somewhere else I can go to get that same ride quality (but at a fraction of the cost). Not the best places to visit, and not the most famous climbs, but places where you can roll out of the garage and have a good ride.
 
-Now Claude Code makes that easy to turn around in a couple of days! So over the holiday I built a model called `cycling-utopia` to figure this out. This post explains how it works, then shows what it finds in five states. The interactive maps are at [marcoviero.com/cycling-utopia](https://www.marcoviero.com/cycling-utopia/state.html){:target="_blank" rel="noopener"}, and all the code is on [GitHub](https://github.com/marcoviero/cycling-utopia){:target="_blank" rel="noopener"}. There are also first trials in Haute-Garonne, France, and Liguria, Italy.  Note, this post was drafted with Claude and heavily edited by me.  Also note, this is in metric (sorry, I'm Canadian).
+Now Claude Code makes that easy to turn around in a couple of days! So over the holiday I built a model called `cycling-utopia` to figure this out. This post explains how it works, then shows what it finds in five states. The interactive maps are at [marcoviero.com/cycling-utopia](https://www.marcoviero.com/cycling-utopia/state.html){:target="_blank" rel="noopener"}, and all the code is on [GitHub](https://github.com/marcoviero/cycling-utopia){:target="_blank" rel="noopener"}. There are also maps for selected spots in Europe.  Note, this post was drafted with Claude and heavily edited by me.  Also note, this is in metric (sorry, I'm Canadian).
 
 # Rides not Roads
 
@@ -63,7 +63,7 @@ self.effort = 1 + (rules.busy_effort - 1) * np.clip(share, 0, 1)
 
 Take Angeles Crest Highway, above Pasadena. It has about 3,150 cars a day, a 40 mph limit and no mapped shoulder. Those count as about 5,400 cars, just over the limit, so each kilometer costs 1.6. With a shoulder it would cost 1. It's popular with cyclists, but I avoided it (great for motorcycling though!).
 
-Finally, is the road paved? OpenStreetMap often doesn't say, especially in the country. So I trained a small model from the kind of road and what surrounds it, to use where no map or agency gives the surface. It only calls a road paved when it's fairly sure, and rides are limited to pavement.
+Finally, is the road paved? OpenStreetMap often doesn't say, especially in the country. So I trained a small model from the kind of road and what surrounds it, to use where no map or agency gives the surface. It only calls a road paved when it's fairly sure, and rides are limited to pavement. The American maps also have a version that allows gravel.
 
 ## 2. Finding a ride
 
@@ -106,7 +106,7 @@ Each ride gets five scores between 0 and 1:
 
 Quiet riding is where the effort from step 1 comes in: it compares the ride's length with its cost. Crossing a busy road adds to the cost too.
 
-Weather is measured at home. A good day is dry, averages above 4.5°C and stays below 35°C. The score looks at the whole year and also at the worst three months in a row, so a lovely spring doesn't hide a brutal summer or a wet winter:
+Weather is measured at home. A good day is dry, averages above 4.5°C and stays below 35°C. The score looks at the whole year and also at the worst three months in a row, so a lovely spring doesn't hide a brutal summer or a wet winter. In Europe, a good day also needs an average wind below 22 km/h, because wind is no fun at all. The American scores leave wind out, because I didn't trust the wind data I had there:
 
 ```python
 def weather_score(days_per_year, worst_season_share):
@@ -222,12 +222,13 @@ Beyond the Bay Area, the pattern is the Sierra foothills: Magalia, Lake Wildwood
 - **It can't see** aggressive drivers, dogs (one almost got me in Texas), broken pavement nobody has mapped, or the Sunday crowds on a road that's empty on Tuesday. Think the Beltline in Atlanta (impossible on weekends), or a seaside town in summer.
 - **It leaves out** air quality, wildfire, house prices, and whether you'd want to live there for any other reason. Magalia, second in California, burned along with Paradise in the 2018 Camp Fire. Nothing in the score knows that.
 - **Roads stop at the state line**, so towns near a border may score too low.
+- **Don't compare Europe with America yet.** The data is different, and only Europe counts wind. Even there, the wind map misses some of the windiest days.
 - **Small towns can fall through the cracks.** "Where people live" means at least 5,000 people in one hexagon. Solvang has more than that, but the grid splits it three ways, so it only shows up on the "everywhere" map.
 
 The best test is one I can't run from a laptop. If you ride somewhere the model gets badly wrong, I'd like to hear about it: [open an issue on GitHub](https://github.com/marcoviero/cycling-utopia/issues){:target="_blank" rel="noopener"}. That's how it got this far.
 
 ## Data
 
-Roads are © [OpenStreetMap](https://www.openstreetmap.org/copyright){:target="_blank" rel="noopener"} contributors, under the Open Database License, downloaded from Geofabrik. Elevation is from USGS 3DEP. Tree canopy and land cover are from NLCD (MRLC). Road surfaces that OpenStreetMap doesn't give are partly from US Forest Service and Bureau of Land Management road files. Weather is from gridMET. Traffic is from the FHWA's HPMS 2024, checked against City of Los Angeles counts. Caltrans counts helped set how far the estimated car trips reach. Population is from GHSL (European Commission, JRC). Income, used only as a check, is from the US Census Bureau.
+Roads are © [OpenStreetMap](https://www.openstreetmap.org/copyright){:target="_blank" rel="noopener"} contributors, under the Open Database License, downloaded from Geofabrik. Elevation is from USGS 3DEP. Tree canopy and land cover are from NLCD (MRLC). Road surfaces that OpenStreetMap doesn't give are partly from US Forest Service and Bureau of Land Management road files. Weather is from gridMET. Traffic is from the FHWA's HPMS 2024, checked against City of Los Angeles counts. Caltrans counts helped set how far the estimated car trips reach. Population is from GHSL (European Commission, JRC). Income, used only as a check, is from the US Census Bureau. The European maps use other sources, listed at the bottom of each map's page.
 
 {% include table-style.html %}
